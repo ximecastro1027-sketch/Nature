@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Árboles de México — Mejorado</title>
+
+<style>
+  :root{
+    --sidebar-bg: rgba(29,59,44,0.92);
+    --card-bg: rgba(255, 255, 255, 0.438);
+    --accent: #2d6a4f;
+    --text-dark: #12321b;
+  }
+
+  /* página */
+  * { box-sizing: border-box; }
+  body{
+    margin:0;
+    font-family: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    color: var(--text-dark);
+    min-height:100vh;
+    display:flex;
+    background: url('https://elobservador.com.co/wp-content/uploads/2024/04/imagen_2024-04-16_222827752.png') center/cover fixed no-repeat;
+    align-items:flex-start;
+  }
+
+  /* sidebar */
+  .sidebar{
+    width:320px;
+    height:100vh;
+    position:fixed;
+    left:0;
+    top:0;
+    padding:28px 22px;
+    background: var(--sidebar-bg);
+    color: #fffffffd;
+    overflow:auto;
+    backdrop-filter: blur(4px);
+    border-right: 1px solid rgba(0, 0, 0, 0.932);
+  }
+  .sidebar h2{
+    margin:0 0 14px 0;
+    font-size:20px;
+    font-weight:800;
+    letter-spacing:0.2px;
+  }
+  .species-list{
+    display:block;
+    padding:0;
+    margin:0;
+    list-style:none;
+  }
+  .species-list a{
+    display:block;
+    color: #d8f3dc;
+    text-decoration:none;
+    padding:8px 6px;
+    font-size:15px;
+    border-radius:6px;
+    transition:all .18s;
+  }
+  .species-list a:hover{
+    color:#ffffffd0;
+    transform: translateX(6px);
+    background: rgba(255,255,255,0.02);
+  }
+
+  /* main content */
+  .main{
+    margin-left:360px;
+    padding:36px;
+    width:100%;
+    max-width:1100px;
+  }
+  .panel{
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.521), rgba(255,255,255,0.85));
+    padding:22px;
+    border-radius:12px;
+    box-shadow: 0 10px 30px rgba(2, 6, 10, 0.945);
+    border: 1px solid rgba(0, 0, 0, 0.87);
+  }
+
+  header h1{
+    margin:0 0 8px 0;
+    font-size:38px;
+    color: var(--accent);
+    font-weight:900;
+  }
+  header p.lead{
+    margin:0 0 18px 0;
+    color:#2b4d3a;
+    font-size:15px;
+  }
+
+  /* buscador */
+  .search-row{
+    display:flex;
+    gap:12px;
+    align-items:center;
+    margin-bottom:18px;
+  }
+  #buscador{
+    flex:1;
+    padding:12px 14px;
+    font-size:16px;
+    border-radius:10px;
+    border:2px solid var(--accent);
+    background:rgb(255, 255, 255);
+  }
+  #limpiar{
+    padding:10px 14px;
+    border-radius:10px;
+    border:none;
+    background:var(--accent);
+    color:white;
+    font-weight:700;
+    cursor:pointer;
+  }
+
+  /* tarjetas de especies */
+  .cards{
+    margin-top:20px;
+    display:grid;
+    grid-template-columns: 1fr;
+    gap:18px;
+  }
+
+  @media(min-width:900px){
+    .cards{ grid-template-columns: 1fr 1fr; }
+  }
+
+  .card{
+    background: var(--card-bg);
+    padding:18px;
+    border-radius:12px;
+    border-left:6px solid var(--accent);
+    box-shadow: 0 8px 20px rgba(2,6,10,0.07);
+  }
+  .card h3{ margin:0 0 8px 0; color:var(--accent); font-size:20px; }
+  .card p{ margin:6px 0; font-size:14.6px; line-height:1.45; color:#163922; }
+  .meta{ font-weight:700; color:#0d2b18; }
+
+  /* resaltado de coincidencias */
+  mark{
+    background: #fff08a;
+    padding:2px 4px;
+    border-radius:3px;
+  }
+
+  /* small footer */
+  .small{
+    margin-top:16px;
+    font-size:13px;
+    color:#2b4d3a;
+  }
+
+  /* scrollbar bonito y pequeño */
+  .sidebar::-webkit-scrollbar, .main::-webkit-scrollbar { height:8px; width:8px; }
+  .sidebar::-webkit-scrollbar-thumb, .main::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius:8px; }
+</style>
+</head>
+<body>
+
+  <aside class="sidebar" id="sidebar">
+    <h2>Listado de especies</h2>
+    <nav>
+      <ul class="species-list" id="speciesList">
+        <!-- se llenará por JS -->
+      </ul>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="panel">
+      <header>
+        <h1>Árboles en México</h1>
+        <p class="lead">Ficha rápida con época de siembra, fertilización y cuidados básicos. Usa el buscador para filtrar por nombre o descripción.</p>
+      </header>
+
+      <div class="search-row">
+        <input id="buscador" placeholder="🔍 Buscar entre las especies (nombre, descripción, cuidados)..." />
+        <button id="limpiar">Limpiar</button>
+      </div>
+
+      <section class="cards" id="cardsContainer">
+        <!-- tarjetas generadas por JS -->
+      </section>
+
+      <p class="small">Listado obtenido del archivo original — tarjetas generadas dinámicamente sin document.write.</p>
+    </div>
+  </main>
+
+<script>
+/* -------------------------
+   Datos de especies (completos)
+   ------------------------- */
+const datos = [
+{n:"Ahuehuete",d:"El ahuehuete (Taxodium mucronatum), también conocido como ciprés mexicano o de Moctezuma, es un árbol de grandes dimensiones que suele encontrarse en áreas pantanosas, cerca de arroyos o zonas rodeadas de abundante agua.",t:"Febrero–abril.",a:"Composta rica en nitrógeno.",c:"Mantener humedad constante y suelo profundo."},
+{n:"Sabino",d:"Árbol de 20-40 m de alto, monopódico, de hasta 2.5 m o más de diámetro, copa ampliamente extendida; corteza rojiza-parda, copa densa o abierta y ramillas colgantes.",t:"Final de invierno.",a:"Materia orgánica húmeda.",c:"Evitar sequía y plantar cerca de agua."},
+{n:"Encino",d:"Es un árbol de talla media y baja, que puede alcanzar de 16 a 25 m de altura. En estado salvaje, es de copa ovalada al principio y después se va ensanchando hasta quedar finalmente con forma redondeado-aplastada.",t:"Otoño.",a:"Hojarasca forestal.",c:"Riego ocasional y suelo bien drenado."},
+{n:"Roble negro",d:"Roble mexicano de zonas templadas, es un arbusto caducifolio perteneciente al género Quercus, puede llegar a alcanzar los 25 metros de altura, pero eso siempre y cuando las condiciones de su cultivo sean las más óptimas.",t:"Otoño.",a:"Composta ligera.",c:"Evitar encharcamientos."},
+{n:"Oyamel",d:"Esta conífera, que puede llegar a medir entre 40-60 metros, habita bosques templados, fríos y húmedos, en lugares de pendientes pronunciadas. Su distribución geográfica es muy dispersa, por lo que sus poblaciones están aisladas unas de otras.",t:"Lluvias.",a:"Suelos ácidos.",c:"Evitar calor excesivo y mantener humedad."},
+{n:"Pino lacio",d:"Esta conífera puede llegar a medir entre 40-60 metros y habita bosques templados y húmedos.",t:"Lluvias.",a:"Sustrato ácido.",c:"Riego ligero y sol pleno."},
+{n:"Pino prieto",d:"El pino prieto (Pinus greggii) es un pino nativo de México, caracterizado por su rápido crecimiento y adaptación a suelos pobres.",t:"Agosto–septiembre.",a:"Composta de acículas.",c:"Evitar suelos calizos."},
+{n:"Pino montezuma",d:"Pinus montezumae, pino de Montezuma u ocote, de corteza rugosa y extendida distribución en regiones montañosas.",t:"Lluvias.",a:"Sustrato ácido.",c:"Riego ligero y suelos profundos."},
+{n:"Mezquite",d:"El mezquite es una planta arbustiva leguminosa, resistente a la sequía y con usos forrajeros y maderables.",t:"Febrero–junio.",a:"Poca fertilización.",c:"Pleno sol y riego mínimo."},
+{n:"Huizache",d:"El huizache (Acacia farnesiana) es una especie arbórea con abundantes espinas y flores fragantes.",t:"Lluvias.",a:"Ninguno necesario.",c:"Tolera sequía extrema."},
+{n:"Guamúchil",d:"El guamúchil es un árbol tropical resistente que prospera en suelos pobres y produce frutos comestibles.",t:"Lluvias.",a:"Composta ligera.",c:"Sol pleno y poco riego."},
+{n:"Tepozán",d:"El tepozán (Buddleja cordata) es una especie de arbusto o árbol ornamental que atrae polinizadores.",t:"Primavera.",a:"Materia orgánica.",c:"Riego moderado."},
+{n:"Chaca",d:"El chacá (Bursera simaruba) es un árbol nativo de la América tropical con tronco liso y corteza exfoliante.",t:"Lluvias.",a:"Composta húmeda.",c:"Clima tropical y riego abundante."},
+{n:"Ceiba",d:"El género Ceiba contiene especies de gran porte que dominan bosques tropicales y ofrecen madera y fibra.",t:"Junio–agosto.",a:"Composta rica en potasio.",c:"Espacio amplio y humedad constante."},
+{n:"Copal",d:"El árbol de copal (varias Bursera) es usado tradicionalmente como resina aromática y en madera.",t:"Lluvias.",a:"Composta ligera.",c:"Sol pleno y poco riego."},
+{n:"Cuajiote",d:"Árbol de la selva baja caducifolia con adaptación a suelos secos y estación seca prolongada.",t:"Primavera.",a:"Nutrientes bajos.",c:"Evitar exceso de agua."},
+{n:"Aile",d:"El aliso (Aile) es un árbol semicaducifolio que crece en zonas templadas con humedad regular.",t:"Lluvias.",a:"Materia orgánica.",c:"Mantener humedad sin encharcar."},
+{n:"Colorín",d:"El colorín es un árbol ornamental de flores rojas muy llamativas, usado en alineaciones y cercos.",t:"Primavera.",a:"Composta equilibrada.",c:"Pleno sol."},
+{n:"Palo dulce",d:"El palo dulce suele ser un arbusto o árbol de porte medio, apreciado por su madera y follaje.",t:"Lluvias.",a:"Ninguno.",c:"Tolera sequía."},
+{n:"Aguacatillo",d:"El aguacatillo es una planta de hoja perenne con hojas brillantes y fruta pequeña.",t:"Lluvias.",a:"Suelos ricos.",c:"Sombra ligera y humedad."},
+{n:"Tepehuaje",d:"Árbol de hasta 20 m con tronco a veces retorcido y uso en reforestación.",t:"Lluvias.",a:"No requiere fertilización.",c:"Riego moderado al inicio."},
+{n:"Tepehuaje rojo",d:"Lysiloma acapulcense, conocida como tepehuaje rojo, es apreciada por su follaje y floración.",t:"Lluvias.",a:"Poca nutrición.",c:"Sol pleno."},
+{n:"Guaje",d:"Leucaena leucocephala, leguminosa usada como forraje y para recuperación de suelos.",t:"Lluvias.",a:"No requiere.",c:"Pleno sol."},
+{n:"Guarumbo",d:"Árbol tropical de rápido crecimiento con frutos y madera de uso local.",t:"Lluvias.",a:"Composta rica.",c:"Alta humedad."},
+{n:"Jabín",d:"Árbol caducifolio con flores rosadas, usado como ornamental.",t:"Lluvias.",a:"Composta tropical.",c:"Clima cálido."},
+{n:"Macuilis",d:"Árbol con importancia cultural y ecológica en varias regiones de México.",t:"Primavera.",a:"Fósforo para floración.",c:"Sol pleno."},
+{n:"Ahuejote",d:"Sauce característico de Xochimilco, adaptado a zonas húmedas y chinampas.",t:"Lluvias.",a:"Materia orgánica.",c:"Zonas húmedas."},
+{n:"Cazahuate",d:"Árbol nativo con abundante floración blanca que embellece caminos y jardines.",t:"Primavera.",a:"Fertilización baja.",c:"Sol intenso."},
+{n:"Palo mulato",d:"Árbol semideciduo, de porte medio, con uso en sombra y restauración.",t:"Lluvias.",a:"Composta húmeda.",c:"Clima cálido."},
+{n:"Tzompantle",d:"Conocido como colorín o tzompantle, de flores rojas intensas y usos ornamentales.",t:"Primavera.",a:"Composta ligera.",c:"Sol pleno."},
+{n:"Ciruelo mexicano",d:"Árbol de 3 a 8 metros, con fruto y floración atractiva.",t:"Final de invierno.",a:"Materia orgánica.",c:"Riego moderado."},
+{n:"Capulín",d:"Árbol que produce fruto comestible (capulín) y tolera climas templados.",t:"Final de invierno.",a:"Composta rica.",c:"Sol y buen drenaje."},
+{n:"Mezquite blanco",d:"Variedad de mezquite resistente a la sequía, usado en zonas áridas.",t:"Lluvias.",a:"Nulo.",c:"Alta resistencia."},
+{n:"Zapote negro",d:"Árbol frutal tropical con pulpa dulce y usos alimentarios locales.",t:"Primavera.",a:"Materia orgánica.",c:"Clima cálido húmedo."},
+{n:"Zapote blanco",d:"Casimiroa edulis, frutal subtropical conocido por su fruto y sombra.",t:"Primavera.",a:"Suelos ricos.",c:"Riego moderado."},
+{n:"Mangle rojo",d:"Árbol característico de manglares con raíces zanco que sostienen la costa.",t:"Lluvias tropicales.",a:"Ninguno.",c:"Zona salina."},
+{n:"Mangle negro",d:"Mangle adaptado a suelos salobres con neumatóforos que oxigenan raíces.",t:"Lluvias.",a:"Ninguno.",c:"Suelos salobres."},
+{n:"Mangle botoncillo",d:"Árbol dióico de manglar, con frutos que alimentan fauna local.",t:"Lluvias.",a:"Ninguno.",c:"Zona costera."},
+{n:"Huanacaxtle",d:"Árbol grande con madera apreciada y frutos en vainas; buen uso en reforestación costera.",t:"Lluvias.",a:"Composta rica.",c:"Espacio amplio."},
+{n:"Ramón",d:"Brosimum alicastrum, árbol con fruto comestible y valor nutricional tradicional.",t:"Lluvias.",a:"Materia orgánica.",c:"Humedad alta."},
+{n:"Chirimoya de montaña",d:"Frutal subtropical de fruto dulce y pulposo, requiere climas templados-húmedos.",t:"Primavera.",a:"Suelos ricos.",c:"Sombra parcial."},
+{n:"Tejón",d:"Árbol de crecimiento lento y corteza rojiza, usado localmente.",t:"Primavera.",a:"Fertilización ligera.",c:"Climas templados."},
+{n:"Siricote",d:"Árbol de gran porte con flores naranja intensas, útil como ornamental y en sombra.",t:"Lluvias.",a:"Composta tropical.",c:"Sol pleno."},
+{n:"Pochote",d:"Ceiba aesculifolia, árbol de tronco espinoso y gran tamaño en regiones cálidas.",t:"Lluvias.",a:"Pocos nutrientes.",c:"Riego ligero."},
+{n:"Taxisco",d:"Árbol nativo adaptado a climas templados y suelos bien drenados.",t:"Lluvias.",a:"Suelos drenados.",c:"Climas frescos."},
+{n:"Sabicú",d:"Arbusto medicinal y ruderales, utilizado en medidas locales y recuperación.",t:"Lluvias.",a:"Composta ligera.",c:"Sol pleno."},
+{n:"Canelillo",d:"Árbol pequeño con corteza aromática y usos tradicionales.",t:"Primavera.",a:"Materia orgánica.",c:"Humedad moderada."},
+{n:"Palo de rosa mexicano",d:"Tabebuia rosea, árbol de flores rosadas usado como ornamental de avenida.",t:"Lluvias.",a:"Composta rica.",c:"Clima cálido."},
+{n:"Romerillo",d:"Arbusto perenne con hojas lineares, se adapta a climas fríos y suelos ácidos.",t:"Lluvias.",a:"Sustrato ácido.",c:"Clima frío."}
+];
+
+/* -------------------------
+   Generación del DOM
+   ------------------------- */
+
+const speciesListEl = document.getElementById('speciesList');
+const cardsContainer = document.getElementById('cardsContainer');
+
+function crearListadoYTarjetas(){
+  speciesListEl.innerHTML = '';
+  cardsContainer.innerHTML = '';
+
+  datos.forEach((item, idx) => {
+    // enlace en sidebar
+    const li = document.createElement('li');
+    const a = document.createElement('a');
+    a.href = `#card-${idx}`;
+    a.textContent = `${idx+1}. ${item.n}`;
+    a.dataset.idx = idx;
+    li.appendChild(a);
+    speciesListEl.appendChild(li);
+
+    // tarjeta
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.id = `card-${idx}`;
+    card.innerHTML = `
+      <h3>${escapeHtml(item.n)}</h3>
+      <p><span class="meta">Descripción:</span> ${escapeHtml(item.d)}</p>
+      <p><span class="meta">Época de siembra:</span> ${escapeHtml(item.t)}</p>
+      <p><span class="meta">Fertilización:</span> ${escapeHtml(item.a)}</p>
+      <p><span class="meta">Cuidados:</span> ${escapeHtml(item.c)}</p>
+    `;
+    cardsContainer.appendChild(card);
+  });
+}
+
+/* escape para evitar problemas si algún texto tiene símbolos */
+function escapeHtml(text){
+  return (text+'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* -------------------------
+   Buscador (filtrado + resaltado)
+   ------------------------- */
+const buscador = document.getElementById('buscador');
+const limpiarBtn = document.getElementById('limpiar');
+
+function buscarYResaltar(){
+  const q = buscador.value.trim().toLowerCase();
+  const cards = Array.from(cardsContainer.children);
+
+  if(!q){
+    // mostrar todos y quitar marks
+    cards.forEach(card => {
+      card.style.display = '';
+      removeMarks(card);
+    });
+    // volver a mostrar sidebar completo
+    Array.from(speciesListEl.querySelectorAll('a')).forEach(a=> a.style.display = '');
+    return;
+  }
+
+  cards.forEach(card => {
+    const text = card.innerText.toLowerCase();
+    if(text.includes(q)){
+      card.style.display = '';
+      highlightText(card, q);
+    } else {
+      card.style.display = 'none';
+      removeMarks(card);
+    }
+  });
+
+  // sidebar: ocultar especies no coincidentes
+  Array.from(speciesListEl.querySelectorAll('a')).forEach((a, i) => {
+    const item = datos[i];
+    const hay = (item.n + ' ' + item.d + ' ' + item.c).toLowerCase().includes(q);
+    a.style.display = hay ? '' : 'none';
+  });
+}
+
+/* funciones de resaltado simples (marca <mark>) */
+function highlightText(container, query){
+  removeMarks(container);
+  if(!query) return;
+  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null, false);
+  const nodes = [];
+  while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(textNode => {
+    const value = textNode.nodeValue;
+    const low = value.toLowerCase();
+    const idx = low.indexOf(query);
+    if(idx >= 0){
+      const span = document.createElement('span');
+      const before = document.createTextNode(value.slice(0, idx));
+      const mark = document.createElement('mark');
+      mark.textContent = value.slice(idx, idx + query.length);
+      const after = document.createTextNode(value.slice(idx + query.length));
+      span.appendChild(before);
+      span.appendChild(mark);
+      span.appendChild(after);
+      textNode.parentNode.replaceChild(span, textNode);
+    }
+  });
+}
+
+/* quitar <mark> para dejar el texto normal */
+function removeMarks(container){
+  // reemplaza elementos <mark> y sus wrappers por su texto
+  container.querySelectorAll('mark').forEach(m => {
+    const txt = document.createTextNode(m.textContent);
+    m.parentNode.replaceChild(txt, m);
+  });
+  // luego, aplanar spans que se crearon si quedaron vacíos o sólo texto continuo
+  container.querySelectorAll('span').forEach(sp => {
+    // sólo aplanar spans que no tengan atributos y sólo text node hijos
+    if(sp.attributes.length === 0){
+      let onlyText = true;
+      for(let ch of sp.childNodes){
+        if(ch.nodeType !== Node.TEXT_NODE){
+          onlyText = false; break;
+        }
+      }
+      if(onlyText){
+        sp.replaceWith(document.createTextNode(sp.textContent));
+      }
+    }
+  });
+}
+
+/* eventos */
+buscador.addEventListener('input', buscarYResaltar);
+limpiarBtn.addEventListener('click', () => {
+  buscador.value = '';
+  buscarYResaltar();
+  buscador.focus();
+});
+
+/* navegación: click en sidebar mueve suavemente a tarjeta */
+speciesListEl.addEventListener('click', (e) => {
+  if(e.target.tagName === 'A'){
+    e.preventDefault();
+    const id = e.target.getAttribute('href').slice(1);
+    const el = document.getElementById(id);
+    if(el){
+      el.scrollIntoView({behavior:'smooth', block:'start'});
+      // efecto temporal de foco
+      el.style.transition = 'box-shadow 0.3s, transform 0.18s';
+      el.style.transform = 'translateY(-2px)';
+      el.style.boxShadow = '0 12px 30px rgba(45,106,79,0.12)';
+      setTimeout(()=>{ el.style.transform=''; el.style.boxShadow=''; },700);
+    }
+  }
+});
+
+/* construye todo al inicio */
+document.addEventListener('DOMContentLoaded', () => {
+  crearListadoYTarjetas();
+});
+</script>
+
+</body>
+</html>
